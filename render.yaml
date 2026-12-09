@@ -4,7 +4,11 @@ services:
     env: python
     rootDir: back
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # Las migraciones se ejecutan en cada arranque, antes de levantar la app.
+    # migrate.py es idempotente (ADD COLUMN IF NOT EXISTS), asi que repetirlo no
+    # tiene efecto. Hasta ahora habia que acordarse de lanzarlo a mano, y asi fue
+    # como la columna rutinas.creado_en nunca llego a produccion.
+    startCommand: python migrate.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: DATABASE_URL
         sync: false

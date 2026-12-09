@@ -64,16 +64,27 @@ def migrate():
          "ALTER TABLE rutinas ADD COLUMN IF NOT EXISTS creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()"),
     ]
 
+    # Cada paso va en SU PROPIA transacción. Antes los 11 compartían una sola y
+    # un único commit al final: en PostgreSQL, en cuanto un paso falla la
+    # transacción queda abortada y todos los siguientes fallan con "current
+    # transaction is aborted", aunque fueran correctos. Como los pasos nuevos se
+    # añaden al final de la lista, eran justo los que nunca llegaban a aplicarse.
+    fallidos = []
     with engine.connect() as conn:
         for name, sql in steps:
             try:
                 conn.execute(text(sql))
+                conn.commit()
                 print(f"  ok  {name}")
             except Exception as e:
+                conn.rollback()
+                fallidos.append(name)
                 print(f"  --  {name}: {e}")
-        conn.commit()
 
-    print("Migración completada.")
+    if fallidos:
+        print(f"Migración completada con {len(fallidos)} paso(s) no aplicados: {', '.join(fallidos)}")
+    else:
+        print("Migración completada: todos los pasos aplicados.")
 
 
 if __name__ == "__main__":
