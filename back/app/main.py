@@ -3,6 +3,7 @@ import os
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 from sqlalchemy.exc import IntegrityError
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
@@ -39,6 +40,38 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+
+class ErroresConCorsMiddleware(BaseHTTPMiddleware):
+    """Convierte cualquier excepción no controlada en un 500 JSON.
+
+    Va como middleware y no como @app.exception_handler(Exception) porque ese
+    handler lo ejecuta ServerErrorMiddleware, que está POR FUERA del middleware
+    de CORS: su respuesta no pasa por él y sale sin Access-Control-Allow-Origin.
+    El navegador entonces no puede leer el 500 y lo reporta como
+    "blocked by CORS policy", ocultando el error real durante horas.
+
+    Al ser middleware, y añadirse ANTES que CORSMiddleware (lo último añadido
+    queda por fuera), la respuesta de error sí atraviesa CORS y el navegador
+    puede leerla.
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        try:
+            return await call_next(request)
+        except Exception as exc:
+            logger.error(
+                f"Unhandled error on {request.method} {request.url.path}: {exc}",
+                exc_info=True,
+            )
+            detalle = "Error interno del servidor"
+            if _debug:
+                detalle = f"{type(exc).__name__}: {exc}"
+            return JSONResponse(status_code=500, content={"detail": detalle})
+
+
+# El orden importa: lo último que se añade queda por fuera. CORS debe envolver
+# al middleware de errores para que hasta los 500 lleven sus cabeceras.
+app.add_middleware(ErroresConCorsMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
@@ -69,13 +102,7 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
     )
 
 
-@app.exception_handler(Exception)
-async def general_exception_handler(request: Request, exc: Exception):
-    logger.error(f"Unhandled error on {request.method} {request.url.path}: {exc}", exc_info=True)
-    return JSONResponse(
-        status_code=500,
-        content={"detail": "Error interno del servidor"},
-    )
+# El catch-all de excepciones vive en ErroresConCorsMiddleware, más arriba.
 
 
 # --- Routers ---
