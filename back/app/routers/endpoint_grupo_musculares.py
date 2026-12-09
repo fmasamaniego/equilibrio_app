@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db.engine import get_db
 from app.modelos.grupos_musculares import GrupoMuscular
+from app.modelos.ejercicios import Ejercicio
 from app.esquemas.grupo_muscular import GrupoMuscularCreate, GrupoMuscularUpdate, GrupoMuscularOut
 from app.auth.auth import get_current_user
 from app.auth.deps import require_profesor_or_admin
@@ -75,10 +76,25 @@ def eliminar_grupo_muscular(
     db: Session = Depends(get_db),
     current_user=Depends(require_profesor_or_admin),
 ):
-    """Solo profesor o admin pueden eliminar grupos musculares."""
+    """Solo profesor o admin pueden eliminar grupos musculares.
+
+    No se permite borrar un grupo que todavía tenga ejercicios: SQLAlchemy no los
+    borraría ni bloquearía la operación, sino que les pondría grupo_muscular_id a
+    NULL, dejándolos huérfanos y sin forma de encontrarlos desde la interfaz."""
     db_grupo = db.query(GrupoMuscular).filter(GrupoMuscular.id == grupo_id).first()
     if not db_grupo:
         raise HTTPException(status_code=404, detail="Grupo muscular no encontrado")
+
+    en_uso = db.query(Ejercicio).filter(Ejercicio.grupo_muscular_id == grupo_id).count()
+    if en_uso:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"No se puede eliminar: el grupo tiene {en_uso} ejercicio"
+                f"{'s' if en_uso != 1 else ''}. Reasignalos a otro grupo primero."
+            ),
+        )
+
     db.delete(db_grupo)
     db.commit()
     return

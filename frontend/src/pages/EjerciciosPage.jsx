@@ -117,7 +117,8 @@ export default function EjerciciosPage() {
     } catch { showToast('Error al eliminar', 'error') }
   }
 
-  const grupoNombre = (id) => grupos.find((g) => g.id === id)?.nombre || '-'
+  const grupoNombre = (id) =>
+    grupos.find((g) => g.id === id)?.nombre || 'Sin grupo'
 
   if (loading) return <LoadingSpinner />
 

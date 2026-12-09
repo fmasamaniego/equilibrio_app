@@ -21,5 +21,11 @@ class EjercicioUpdate(BaseModel):
 class EjercicioOut(EjercicioBase):
     id: int
 
+    # La columna en base es nullable y al borrar un grupo muscular SQLAlchemy
+    # deja a sus ejercicios con grupo_muscular_id = NULL. Si aquí se exigiera un
+    # int, UNA sola fila huérfana haría fallar la serialización de la lista
+    # entera con un 500. Crear sí sigue exigiendo grupo (EjercicioCreate).
+    grupo_muscular_id: Optional[int] = None
+
     class Config:
         from_attributes = True
