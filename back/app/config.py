@@ -29,4 +29,16 @@ SECRET_KEY: str = _secret
 
 ALGORITHM: str = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
-CORS_ORIGINS: list[str] = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176").split(",")
+_DEV_ORIGINS = (
+    "http://localhost:5173,http://localhost:5174,"
+    "http://localhost:5175,http://localhost:5176"
+)
+
+# Se limpian espacios y entradas vacías: un "a.com, b.com" en la variable de
+# entorno dejaría el segundo origen como " b.com" y no casaría nunca, fallando
+# en silencio (el navegador solo diría "No Access-Control-Allow-Origin header").
+CORS_ORIGINS: list[str] = [
+    o.strip().rstrip("/")
+    for o in os.getenv("CORS_ORIGINS", _DEV_ORIGINS).split(",")
+    if o.strip()
+]

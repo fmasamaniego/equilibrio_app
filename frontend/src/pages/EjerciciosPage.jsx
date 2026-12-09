@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useToast } from '../hooks/useToast'
+import { mensajeDeError } from '../api/client'
 import * as ejercicioService from '../api/ejercicioService'
 import * as grupoService from '../api/grupoMuscularService'
 import Modal from '../components/ui/Modal'
@@ -38,13 +39,16 @@ export default function EjerciciosPage() {
       ])
       setEjercicios(ej)
       setGrupos(gr)
-    } catch { showToast('Error cargando datos', 'error') }
+    } catch (err) {
+      console.error('EjerciciosPage fetchData:', err)
+      showToast(mensajeDeError(err), 'error')
+    }
     finally { setLoading(false) }
   }
 
   useEffect(() => { fetchData() }, [])
 
-  // Resetear página al cambiar filtros
+  // Resetear pÃ¡gina al cambiar filtros
   useEffect(() => { setPage(1) }, [filtroGrupo, busqueda])
 
   const filtered = useMemo(() => {
@@ -134,8 +138,8 @@ export default function EjerciciosPage() {
           {grupos.map((g) => (
             <span key={g.id} className="inline-flex items-center gap-1 bg-gray-100 text-gray-700 px-3 py-2 rounded-lg text-sm">
               {g.nombre}
-              <button onClick={() => openGrupoModal(g)} className="text-gray-400 hover:text-indigo-600 ml-1">✎</button>
-              <button onClick={() => { setDeleteTarget(g.id); setDeleteType('grupo') }} className="text-gray-400 hover:text-red-600">✕</button>
+              <button onClick={() => openGrupoModal(g)} className="text-gray-400 hover:text-indigo-600 ml-1">âœŽ</button>
+              <button onClick={() => { setDeleteTarget(g.id); setDeleteType('grupo') }} className="text-gray-400 hover:text-red-600">âœ•</button>
             </span>
           ))}
         </div>
@@ -164,7 +168,7 @@ export default function EjerciciosPage() {
       <p className="text-sm text-gray-400 mb-3">
         {filtered.length === 0
           ? 'Sin resultados'
-          : `Mostrando ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, filtered.length)} de ${filtered.length} ejercicio${filtered.length !== 1 ? 's' : ''}`
+          : `Mostrando ${(page - 1) * PAGE_SIZE + 1}â€“${Math.min(page * PAGE_SIZE, filtered.length)} de ${filtered.length} ejercicio${filtered.length !== 1 ? 's' : ''}`
         }
       </p>
 
@@ -177,7 +181,7 @@ export default function EjerciciosPage() {
             <div key={ej.id} className="bg-white rounded-xl border border-gray-200 p-4 flex items-center justify-between">
               <div>
                 <p className="font-medium text-gray-900 text-lg">{ej.nombre}</p>
-                <p className="text-sm text-gray-500">{grupoNombre(ej.grupo_muscular_id)}{ej.descripcion ? ` · ${ej.descripcion}` : ''}</p>
+                <p className="text-sm text-gray-500">{grupoNombre(ej.grupo_muscular_id)}{ej.descripcion ? ` Â· ${ej.descripcion}` : ''}</p>
               </div>
               <div className="flex gap-2">
                 <button onClick={() => openEjModal(ej)} className="text-sm text-indigo-600 hover:text-indigo-800">Editar</button>
@@ -188,7 +192,7 @@ export default function EjerciciosPage() {
         </div>
       )}
 
-      {/* Paginación */}
+      {/* PaginaciÃ³n */}
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-1 mt-5">
           <button
@@ -196,13 +200,13 @@ export default function EjerciciosPage() {
             disabled={page === 1}
             className="px-3 py-2 text-sm rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
-            ‹ Ant
+            â€¹ Ant
           </button>
 
           {pageNumbers[0] > 1 && (
             <>
               <button onClick={() => setPage(1)} className="w-9 h-9 text-sm rounded-lg hover:bg-gray-100 transition-colors">1</button>
-              {pageNumbers[0] > 2 && <span className="px-1 text-gray-400">…</span>}
+              {pageNumbers[0] > 2 && <span className="px-1 text-gray-400">â€¦</span>}
             </>
           )}
 
@@ -220,7 +224,7 @@ export default function EjerciciosPage() {
 
           {pageNumbers[pageNumbers.length - 1] < totalPages && (
             <>
-              {pageNumbers[pageNumbers.length - 1] < totalPages - 1 && <span className="px-1 text-gray-400">…</span>}
+              {pageNumbers[pageNumbers.length - 1] < totalPages - 1 && <span className="px-1 text-gray-400">â€¦</span>}
               <button onClick={() => setPage(totalPages)} className="w-9 h-9 text-sm rounded-lg hover:bg-gray-100 transition-colors">{totalPages}</button>
             </>
           )}
@@ -230,7 +234,7 @@ export default function EjerciciosPage() {
             disabled={page === totalPages}
             className="px-3 py-2 text-sm rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
-            Sig ›
+            Sig â€º
           </button>
         </div>
       )}
@@ -250,7 +254,7 @@ export default function EjerciciosPage() {
             </select>
           </div>
           <div>
-            <label className="block text-base text-gray-700 mb-1">Descripción (opcional)</label>
+            <label className="block text-base text-gray-700 mb-1">DescripciÃ³n (opcional)</label>
             <input value={formEj.descripcion} onChange={(e) => setFormEj({ ...formEj, descripcion: e.target.value })} className="w-full px-3 py-3 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <button type="submit" className="w-full bg-indigo-600 text-white py-3 rounded-lg text-base font-medium hover:bg-indigo-700">Guardar</button>
@@ -268,7 +272,7 @@ export default function EjerciciosPage() {
         </form>
       </Modal>
 
-      <ConfirmDialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)} onConfirm={handleDelete} message="Esta acción no se puede deshacer." />
+      <ConfirmDialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)} onConfirm={handleDelete} message="Esta acciÃ³n no se puede deshacer." />
     </div>
   )
 }

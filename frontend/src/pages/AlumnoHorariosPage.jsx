@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useToast } from '../hooks/useToast'
+import { mensajeDeError } from '../api/client'
 import * as asignacionService from '../api/asignacionService'
 import * as horarioService from '../api/horarioService'
 import * as usuarioService from '../api/usuarioService'
@@ -37,7 +38,8 @@ export default function AlumnoHorariosPage() {
       setAsignaciones(asig)
       setHorarios(hrs)
     } catch (err) {
-      showToast('Error cargando datos', 'error')
+      console.error('AlumnoHorariosPage fetchData:', err)
+      showToast(mensajeDeError(err), 'error')
     } finally {
       setLoading(false)
     }

@@ -48,6 +48,17 @@ app.add_middleware(
 )
 
 
+# --- Health check ---
+
+@app.get("/health", tags=["Health"])
+def health():
+    """Endpoint barato y sin autenticación, pensado para dos usos:
+    1. Un ping externo que mantenga despierta la instancia de Render.
+    2. Comprobar de un vistazo si el backend está vivo.
+    No toca la base de datos a propósito, para que el ping no genere carga."""
+    return {"status": "ok"}
+
+
 # --- Global exception handlers ---
 
 @app.exception_handler(IntegrityError)

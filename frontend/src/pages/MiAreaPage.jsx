@@ -6,6 +6,7 @@ import * as ejercicioService from '../api/ejercicioService'
 import * as usuarioService from '../api/usuarioService'
 import * as grupoService from '../api/grupoMuscularService'
 import * as miAreaService from '../api/miAreaService'
+import { mensajeDeError } from '../api/client'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import EmptyState from '../components/ui/EmptyState'
@@ -54,8 +55,9 @@ export default function MiAreaPage() {
       setEjerciciosDisp(e)
       setGrupos(g)
       setHorariosAlumnos(h)
-    } catch {
-      showToast('Error cargando datos', 'error')
+    } catch (err) {
+      console.error('MiAreaPage fetchData:', err)
+      showToast(mensajeDeError(err), 'error')
     } finally {
       setLoading(false)
     }

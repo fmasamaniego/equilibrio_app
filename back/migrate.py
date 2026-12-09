@@ -55,6 +55,13 @@ def migrate():
          "CREATE INDEX IF NOT EXISTS ix_rutinas_profesor_id ON rutinas (profesor_id)"),
         ("rutinas.alumno_id (nullable)",
          "ALTER TABLE rutinas ALTER COLUMN alumno_id DROP NOT NULL"),
+
+        # ── Migración 6: creado_en en rutinas ─────────────────────────────────
+        # El modelo declara esta columna con server_default, pero server_default
+        # solo se aplica al CREATE TABLE: sobre una tabla que ya existía nunca se
+        # creó. Sin ella, CUALQUIER consulta de rutinas falla (la SELECT la pide).
+        ("rutinas.creado_en",
+         "ALTER TABLE rutinas ADD COLUMN IF NOT EXISTS creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()"),
     ]
 
     with engine.connect() as conn:

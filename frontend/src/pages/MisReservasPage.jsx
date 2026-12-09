@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useToast } from '../hooks/useToast'
+import { mensajeDeError } from '../api/client'
 import * as reservaService from '../api/reservaService'
 import * as horarioService from '../api/horarioService'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
@@ -31,7 +32,8 @@ export default function MisReservasPage() {
       setReservas(res)
       setHorarios(hrs)
     } catch (err) {
-      showToast('Error cargando datos', 'error')
+      console.error('MisReservasPage fetchData:', err)
+      showToast(mensajeDeError(err), 'error')
     } finally {
       setLoading(false)
     }

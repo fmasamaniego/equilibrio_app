@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
+import { mensajeDeError } from '../api/client'
 import * as usuarioService from '../api/usuarioService'
 import Modal from '../components/ui/Modal'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
@@ -39,7 +40,10 @@ export default function UsuariosPage() {
     try {
       const data = await usuarioService.listar({ rol: filtroRol || undefined })
       setUsuarios(data)
-    } catch { showToast('Error cargando usuarios', 'error') }
+    } catch (err) {
+      console.error('UsuariosPage fetchUsuarios:', err)
+      showToast(mensajeDeError(err, 'Error cargando usuarios'), 'error')
+    }
     finally { setLoading(false) }
   }
 
@@ -48,7 +52,7 @@ export default function UsuariosPage() {
     setPage(1)
   }, [filtroRol])
 
-  // Resetear página al buscar
+  // Resetear pÃ¡gina al buscar
   useEffect(() => { setPage(1) }, [busqueda])
 
   const filtered = useMemo(() => {
@@ -69,7 +73,7 @@ export default function UsuariosPage() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-  // Páginas visibles en el paginador (máximo 5)
+  // PÃ¡ginas visibles en el paginador (mÃ¡ximo 5)
   const pageNumbers = useMemo(() => {
     const delta = 2
     const range = []
@@ -122,21 +126,21 @@ export default function UsuariosPage() {
     e.preventDefault()
     setPwdError('')
     if (pwdForm.nueva.length < 6) {
-      setPwdError('La contraseña debe tener al menos 6 caracteres')
+      setPwdError('La contraseÃ±a debe tener al menos 6 caracteres')
       return
     }
     if (pwdForm.nueva !== pwdForm.confirmar) {
-      setPwdError('Las contraseñas no coinciden')
+      setPwdError('Las contraseÃ±as no coinciden')
       return
     }
     setPwdLoading(true)
     try {
       await usuarioService.resetearPassword(pwdUser.id, pwdForm.nueva)
-      showToast('Contraseña actualizada')
+      showToast('ContraseÃ±a actualizada')
       setPwdUser(null)
       setPwdForm({ nueva: '', confirmar: '' })
     } catch (err) {
-      setPwdError(err.response?.data?.detail || 'Error actualizando la contraseña')
+      setPwdError(err.response?.data?.detail || 'Error actualizando la contraseÃ±a')
     } finally {
       setPwdLoading(false)
     }
@@ -200,8 +204,8 @@ export default function UsuariosPage() {
         {filtered.length === 0
           ? 'Sin resultados'
           : totalPages > 1
-            ? `Página ${page} de ${totalPages}`
-            : ' '
+            ? `PÃ¡gina ${page} de ${totalPages}`
+            : 'Â '
         }
       </p>
 
@@ -243,7 +247,7 @@ export default function UsuariosPage() {
         )}
       </div>
 
-      {/* Paginación */}
+      {/* PaginaciÃ³n */}
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-1 mt-5">
           <button
@@ -251,13 +255,13 @@ export default function UsuariosPage() {
             disabled={page === 1}
             className="px-3 py-2 text-sm rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
-            ‹ Ant
+            â€¹ Ant
           </button>
 
           {pageNumbers[0] > 1 && (
             <>
               <button onClick={() => setPage(1)} className="w-9 h-9 text-sm rounded-lg hover:bg-gray-100 transition-colors">1</button>
-              {pageNumbers[0] > 2 && <span className="px-1 text-gray-400">…</span>}
+              {pageNumbers[0] > 2 && <span className="px-1 text-gray-400">â€¦</span>}
             </>
           )}
 
@@ -275,7 +279,7 @@ export default function UsuariosPage() {
 
           {pageNumbers[pageNumbers.length - 1] < totalPages && (
             <>
-              {pageNumbers[pageNumbers.length - 1] < totalPages - 1 && <span className="px-1 text-gray-400">…</span>}
+              {pageNumbers[pageNumbers.length - 1] < totalPages - 1 && <span className="px-1 text-gray-400">â€¦</span>}
               <button onClick={() => setPage(totalPages)} className="w-9 h-9 text-sm rounded-lg hover:bg-gray-100 transition-colors">{totalPages}</button>
             </>
           )}
@@ -285,7 +289,7 @@ export default function UsuariosPage() {
             disabled={page === totalPages}
             className="px-3 py-2 text-sm rounded-lg text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
-            Sig ›
+            Sig â€º
           </button>
         </div>
       )}
@@ -322,13 +326,13 @@ export default function UsuariosPage() {
                 value={form.apellido}
                 onChange={(e) => setForm({ ...form, apellido: e.target.value })}
                 required
-                placeholder="Pérez"
+                placeholder="PÃ©rez"
                 className="w-full px-3 py-3 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
           </div>
           <div>
-            <label className="block text-base font-medium text-gray-700 mb-1">Contraseña</label>
+            <label className="block text-base font-medium text-gray-700 mb-1">ContraseÃ±a</label>
             <input
               type="password"
               value={form.password}
@@ -386,7 +390,7 @@ export default function UsuariosPage() {
               <option value="admin">Admin</option>
             </select>
             {editUser?.id === currentUser.id && (
-              <p className="text-xs text-gray-400 mt-1">No podés cambiar tu propio rol.</p>
+              <p className="text-xs text-gray-400 mt-1">No podÃ©s cambiar tu propio rol.</p>
             )}
           </div>
           <div>
@@ -402,27 +406,27 @@ export default function UsuariosPage() {
         </form>
       </Modal>
 
-      {/* Modal cambiar contraseña */}
-      <Modal open={!!pwdUser} onClose={() => setPwdUser(null)} title={`Contraseña de ${pwdUser?.nombre || ''}`}>
+      {/* Modal cambiar contraseÃ±a */}
+      <Modal open={!!pwdUser} onClose={() => setPwdUser(null)} title={`ContraseÃ±a de ${pwdUser?.nombre || ''}`}>
         <form onSubmit={handlePwdSave} className="space-y-3">
           <p className="text-sm text-gray-400">@{pwdUser?.usuario}</p>
           <p className="text-sm text-gray-500">
-            Definí una nueva contraseña. El usuario podrá cambiarla después desde Mi Perfil.
+            DefinÃ­ una nueva contraseÃ±a. El usuario podrÃ¡ cambiarla despuÃ©s desde Mi Perfil.
           </p>
           <div>
-            <label className="block text-base font-medium text-gray-700 mb-1">Nueva contraseña</label>
+            <label className="block text-base font-medium text-gray-700 mb-1">Nueva contraseÃ±a</label>
             <input
               type="password"
               value={pwdForm.nueva}
               onChange={(e) => setPwdForm({ ...pwdForm, nueva: e.target.value })}
               required
               autoComplete="new-password"
-              placeholder="Mínimo 6 caracteres"
+              placeholder="MÃ­nimo 6 caracteres"
               className="w-full px-3 py-3 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
           <div>
-            <label className="block text-base font-medium text-gray-700 mb-1">Repetir contraseña</label>
+            <label className="block text-base font-medium text-gray-700 mb-1">Repetir contraseÃ±a</label>
             <input
               type="password"
               value={pwdForm.confirmar}
@@ -440,12 +444,12 @@ export default function UsuariosPage() {
             disabled={pwdLoading}
             className="w-full bg-indigo-600 text-white py-3 rounded-lg text-base font-medium hover:bg-indigo-700 disabled:opacity-50"
           >
-            {pwdLoading ? 'Guardando...' : 'Actualizar contraseña'}
+            {pwdLoading ? 'Guardando...' : 'Actualizar contraseÃ±a'}
           </button>
         </form>
       </Modal>
 
-      <ConfirmDialog open={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={handleDelete} message="Se eliminará el usuario permanentemente." />
+      <ConfirmDialog open={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={handleDelete} message="Se eliminarÃ¡ el usuario permanentemente." />
     </div>
   )
 }
